@@ -21,7 +21,7 @@ def run(args):
 hashes={l.split()[1]:l.split()[0] for l in (P/'SHA256SUMS').read_text().splitlines()}
 check('input fixture hashes',all(hashlib.sha256((P/k).read_bytes()).hexdigest()==v for k,v in hashes.items()))
 q=run(['compare',P/'old.apk',P/'new.apk','--api','33'])
-check('old/new SDK 23→35 / API33 block',q.returncode==3 and 'minSdk: 23' in q.stdout and 'minSdk: 35' in q.stdout and 'Device API is below' in q.stdout)
+check('old/new SDK 23 to 35 / API33 block',q.returncode==3 and 'minSdk: 23' in q.stdout and 'minSdk: 35' in q.stdout and 'Device API is below' in q.stdout)
 check('same real signer set', 'Verified signer SHA-256 sets match' in q.stdout)
 check('CAMERA permission added','+ android.permission.CAMERA' in q.stdout)
 check('APK input SHA-256',hashes['old.apk'] in q.stdout and hashes['new.apk'] in q.stdout)
