@@ -12,6 +12,10 @@ else:tools+=['--apksigner',str(sign)]
 n=0
 def check(name,cond):
     global n
+    if not cond and 'q' in globals():
+        # These are known synthetic fixtures, not user APKs. ASCII diagnostics
+        # preserve the actual failing result on Windows CI consoles.
+        print("fixture exit:", q.returncode, "stdout:", ascii(q.stdout), "stderr:", ascii(q.stderr), flush=True)
     assert cond,name
     n+=1
     print('PASS',name)
