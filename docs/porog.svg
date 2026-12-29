@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title">
+<title id="title">ПОРОГ / APK preflight</title>
+<defs><clipPath id="c"><rect width="1200" height="360" rx="26"/></clipPath><linearGradient id="warm" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8efe2"/><stop offset="1" stop-color="#f4d8c0"/></linearGradient></defs>
+<g clip-path="url(#c)">
+<rect width="1200" height="360" fill="url(#warm)"/>
+<path d="M804 0L1045 0 874 360 633 360Z" fill="#dbbaad" opacity=".7"/>
+<path d="M1095 0h105v360H924z" fill="#a33a4d"/>
+<g font-family="DejaVu Sans,Arial,sans-serif">
+<text x="54" y="46" font-size="16" letter-spacing="3" font-weight="bold" fill="#87414a">ANDROID · LOCAL EVIDENCE</text>
+<text x="50" y="160" font-weight="bold" font-size="100" fill="#271c2a">POROG</text>
+<text x="57" y="202" font-size="27" fill="#5c4854">Проверь APK перед обновлением.</text>
+<text x="57" y="239" font-size="17" fill="#5c4854">Без установки · Rust · Подпись и совместимость</text>
+<rect x="57" y="276" width="282" height="43" rx="21" fill="#271c2a"/>
+<text x="78" y="303" font-size="15" font-weight="bold" fill="#fdf2e8">READ ONLY  /  APK PREFLIGHT</text>
+</g>
+<g transform="translate(705 53)">
+<rect width="385" height="255" rx="22" fill="#fff9f0" stroke="#291d2c" stroke-width="2"/>
+<path d="M0 56h385" stroke="#c1a0a0"/>
+<circle cx="27" cy="28" r="10" fill="#a33a4d"/><path d="M27 21v10m0 5v1" stroke="#fff9f0" stroke-width="2" stroke-linecap="round"/>
+<g font-family="DejaVu Sans,Arial,sans-serif">
+<text x="48" y="34" font-size="17" fill="#271c2a" font-weight="bold">BEFORE / AFTER · API 33</text>
+<text x="25" y="90" font-size="15" fill="#67515e">minSdk</text><text x="154" y="90" font-size="17" fill="#271c2a" font-weight="bold">23 → 35</text><rect x="288" y="71" width="70" height="28" rx="14" fill="#f7dae0"/><text x="301" y="90" font-size="13" fill="#9d2940" font-weight="bold">BLOCK</text>
+<path d="M25 111h335" stroke="#e2cbd0"/>
+<text x="25" y="145" font-size="15" fill="#67515e">Signer</text><text x="154" y="145" font-size="17" fill="#271c2a" font-weight="bold">matches</text><circle cx="324" cy="140" r="10" fill="#d9e8d4"/><path d="m319 140 4 4 7-8" stroke="#3a6c45" fill="none" stroke-width="2" stroke-linecap="round"/>
+<path d="M25 165h335" stroke="#e2cbd0"/>
+<text x="25" y="201" font-size="15" fill="#67515e">Permission</text><text x="154" y="201" font-size="17" fill="#271c2a" font-weight="bold">+ CAMERA</text>
+<text x="25" y="235" font-size="12" fill="#87414a">SYNTHETIC EXAMPLE · NO INSTALL</text>
+</g></g>
+</g><rect x="1" y="1" width="1198" height="358" rx="26" fill="none" stroke="#ad8c8d"/>
+</svg>
