@@ -28,6 +28,53 @@ fn tool_path(p:&Path)->Result<PathBuf,&'static str>{
     if cfg!(windows) && !p.extension().and_then(OsStr::to_str).is_some_and(|s|s.eq_ignore_ascii_case("exe")){return Err("windows-tool-requires-exe");}
     Ok(p)
 }
+// Windows Java launcher/JAR handling rejects verbatim disk paths. Keep the
+// original canonical APK and native tool paths; adapt only Java and its JAR.
+#[cfg(windows)]
+fn ordinary_java_disk_path(p:&Path)->Result<PathBuf,&'static str>{
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::{Component,Prefix};
+    let mut parts=p.components();
+    let disk=match parts.next(){
+        Some(Component::Prefix(x))=>match x.kind(){
+            Prefix::VerbatimDisk(d)=>d,
+            _=>return Err("java-path-unsupported"),
+        },
+        _=>return Err("java-path-unsupported"),
+    };
+    if !matches!(parts.next(),Some(Component::RootDir)) {return Err("java-path-unsupported");}
+    let mut ordinary=PathBuf::from(format!("{}:\\",char::from(disk)));
+    for component in parts{
+        let Component::Normal(name)=component else{return Err("java-path-ambiguous");};
+        let s=name.to_str().ok_or("java-path-unsupported")?;
+        // Ordinary Win32 path parsing can reinterpret trailing dots/spaces,
+        // device names and special characters even after canonicalization.
+        if s.is_empty() || s.ends_with(['.',' ']) || s.chars().any(|c|c.is_control() || "<>:\"/\\|?*".contains(c)){
+            return Err("java-path-ambiguous");
+        }
+        let stem=s.split('.').next().unwrap_or("").trim_end_matches(' ').to_ascii_uppercase();
+        if matches!(stem.as_str(),"CON"|"PRN"|"AUX"|"NUL"|"CONIN$"|"CONOUT$"|"CLOCK$") ||
+            stem.strip_prefix("COM").or_else(||stem.strip_prefix("LPT")).is_some_and(|n|
+                matches!(n,"0"|"1"|"2"|"3"|"4"|"5"|"6"|"7"|"8"|"9"|"¹"|"²"|"³")){
+            return Err("java-path-ambiguous");
+        }
+        ordinary.push(name);
+    }
+    // Do not assume Java accepts ordinary paths above the Win32 MAX_PATH limit.
+    if ordinary.as_os_str().encode_wide().count()>=260{return Err("java-path-too-long");}
+    Ok(ordinary)
+}
+#[cfg(windows)]
+fn java_compatible_path(p:PathBuf)->Result<PathBuf,&'static str>{
+    let ordinary=ordinary_java_disk_path(&p)?;
+    // Re-resolve the ordinary spelling; never pass a different file to Java.
+    if std::fs::canonicalize(&ordinary).map_err(|_|"java-path-identity")?!=p{
+        return Err("java-path-identity");
+    }
+    Ok(ordinary)
+}
+#[cfg(not(windows))]
+fn java_compatible_path(p:PathBuf)->Result<PathBuf,&'static str>{Ok(p)}
 fn metadata_stamp(p:&Path)->Result<(u64,Option<std::time::SystemTime>),&'static str>{
     let m=std::fs::metadata(p).map_err(|_|"apk-metadata")?;
     if !m.is_file(){return Err("apk-not-file");}
@@ -55,7 +102,11 @@ fn tools(opts:&BTreeMap<String,OsString>)->Result<Tools,&'static str>{
     let direct=opts.get("--apksigner");
     let (signer,jar)=match (direct,jar,opts.get("--java")){
         (Some(p),None,None)=>(tool_path(Path::new(p))?,None),
-        (None,Some(j),Some(java))=>(tool_path(Path::new(java))?,Some(validate_file(Path::new(j),false)?)),
+        (None,Some(j),Some(java))=>{
+            let exe=tool_path(Path::new(java))?;
+            let jar=validate_file(Path::new(j),false)?;
+            (java_compatible_path(exe)?,Some(java_compatible_path(jar)?))
+        },
         _=>return Err("choose-apksigner-or-jar-java")
     };
     let ms=opts.get("--timeout-ms").map(|v|v.to_str().and_then(|s|s.parse::<u64>().ok()).ok_or("timeout-value")).transpose()?.unwrap_or(15_000);
@@ -237,5 +288,44 @@ fn main()->ExitCode{
     let lang=Lang(!args.windows(2).any(|p|p[0]=="--lang" && p[1]=="en"));
     match run(args){
       Ok(c)=>ExitCode::from(c),Err(e)=>{eprint!("{}",fixed_error(lang,e));ExitCode::from(2)}
+    }
+}
+
+#[cfg(all(test,windows))]
+mod java_path_tests{
+    use super::*;
+    #[test]
+    fn java_disk_conversion_keeps_names(){
+        let input=Path::new(r"\\?\C:\Program Files\SDK пример\lib\apksigner.jar");
+        assert_eq!(ordinary_java_disk_path(input).unwrap(),PathBuf::from(r"C:\Program Files\SDK пример\lib\apksigner.jar"));
+    }
+    #[test]
+    fn java_path_rejects_non_disk_and_ambiguous_names(){
+        for p in [r"\\?\UNC\server\share\app.jar",r"\\.\C:\app.jar",r"C:\app.jar",r"app.jar"]{
+            assert_eq!(ordinary_java_disk_path(Path::new(p)),Err("java-path-unsupported"),"{p}");
+        }
+        for p in [r"\\?\C:\folder.\app.jar",r"\\?\C:\folder \app.jar",r"\\?\C:\CON.txt\app.jar",r"\\?\C:\LPT¹.jar",r"\\?\C:\app.jar:stream"]{
+            assert_eq!(ordinary_java_disk_path(Path::new(p)),Err("java-path-ambiguous"),"{p}");
+        }
+        let long=format!(r"\\?\C:\{}\app.jar","x".repeat(250));
+        assert_eq!(ordinary_java_disk_path(Path::new(&long)),Err("java-path-too-long"));
+    }
+    #[test]
+    fn java_path_resolves_same_actual_files(){
+        let exe=std::env::current_exe().unwrap();
+        let canonical_exe=tool_path(&exe).unwrap();
+        let ordinary_exe=java_compatible_path(canonical_exe.clone()).unwrap();
+        assert_eq!(std::fs::canonicalize(&ordinary_exe).unwrap(),canonical_exe);
+        let unique=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let dir=std::env::temp_dir().join(format!("porog java path test {} {unique}",std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let jar=dir.join("synthetic signer.jar");
+        std::fs::write(&jar,b"synthetic path test").unwrap();
+        let canonical_jar=validate_file(&jar,false).unwrap();
+        let ordinary_jar=java_compatible_path(canonical_jar.clone()).unwrap();
+        assert_eq!(std::fs::canonicalize(&ordinary_jar).unwrap(),canonical_jar);
+        assert_eq!(std::fs::read(&ordinary_jar).unwrap(),b"synthetic path test");
+        std::fs::remove_file(jar).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }
