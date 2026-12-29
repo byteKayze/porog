@@ -26,3 +26,7 @@ cargo build --release --locked --offline
 python3 tests/cli_test.py target/release/apkfit
 python3 tests/real_sdk_test.py target/release/apkfit /sdk/build-tools/36.0.0/aapt2 /sdk/build-tools/36.0.0/apksigner
 ```
+
+## Native release 0.1.0
+
+Historical candidate results above are superseded by [CI 52522908633](https://github.com/byteKayze/porog/actions/runs/52522908633) at exact tag commit `be2e0a37e4070402139332799269a79dd7e95724`. Linux/macOS 23 Rust tests, Windows 26; actual official Android SDK 36.0.0 fixture checks 10/10 both Linux and Windows; Linux subprocess CLI 34/34, independently rechecked on exact downloaded release binary. Windows path issue reproduced against actual Java: verbatim executable/JAR paths failed, ordinary paths verified both original synthetic APK signatures; fixed canonical-identity-checked path adaptation. APK path unchanged. Windows SHA-256 `a8500649abe914e5c0c31e41399a39a37238a929a61f2f7b7c2fa07d3ec0ff9d`, Linux SHA-256 `88e7bbecebede2bfb8ace64c26133d741840da54800d30a00766ae5a5b328c28`; all four public payloads verified anonymously. No physical phone or install test.

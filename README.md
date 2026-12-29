@@ -5,6 +5,10 @@
   <p><a href="README.en.md">English</a> · <a href="demo/example.md">Пример отчёта</a> · <a href="docs/QA.md">Проверки</a></p>
 </div>
 
+## Скачать 0.1.0
+
+[Windows x64 EXE](https://github.com/byteKayze/porog/releases/download/v0.1.0/porog-windows-x64.exe) · [Linux x64](https://github.com/byteKayze/porog/releases/download/v0.1.0/porog-linux-x64) · [ZIP и SHA-256](https://github.com/byteKayze/porog/releases/tag/v0.1.0). SDK и Java устанавливаются отдельно. В примерах ниже бинарник называется apkfit; подставьте имя скачанного файла либо переименуйте его.
+
 ## Для кого
 
 Для тех, кто сравнивает версии Android-приложений, переносит их между магазинами, проверяет новый APK перед установкой и делает технические обзоры. RuStore в документации описывает [отсутствие предварительной проверки совместимости](https://www.rustore.ru/help/users/start/installation-and-update-errors) и [проблемы несовпадающей подписи](https://www.rustore.ru/help/guides/check-sign); ПОРОГ делает **локальное сравнение доказательств**, а не обещает предсказать установку.
@@ -55,7 +59,7 @@ Windows PowerShell (не .bat через shell, а официальный Java J
 ### Модель угроз и ограничения
 
 - Лимит APK 4 GiB; SHA-256 до/после, метаданные проверяются. Это обнаруживает ordinary/стойкую подмену содержимого между снимками, **но не атомарный snapshot** и не защищает от hostile A→B→A подмены в момент запуска. Храните APK на неподвижном локальном диске и используйте доверенное SDK; если файл меняется или недоверенная программа может его менять, не рассчитывайте на отчёт.
-- SDK запускается напрямую с фиксированными argv; строки путей не подставляются в shell. Windows — только собственно EXE либо java.exe с apksigner.jar. Доверяйте установленным SDK-инструментам; сама ОС исполняет эти программы с вашими правами.
+- SDK запускается напрямую с фиксированными argv; строки путей не подставляются в shell. Windows — только собственно EXE либо java.exe с apksigner.jar. Для Java и JAR в Windows нужны обычные однозначные локальные пути короче 260 UTF-16 единиц; каноническая идентичность проверяется, неподдерживаемые пути отклоняются. Доверяйте установленным SDK-инструментам; сама ОС исполняет эти программы с вашими правами.
 - На команду 15 с по умолчанию, 100–120000 мс настраиваемо; stdout 256 KiB, stderr 64 KiB; содержимое stderr не раскрывается. При превышении/ошибке — UNKNOWN/REVIEW. Встроенный таймер ограничивает ожидание прямого процесса/pipe, но не гарантирует завершение дочерних процессов внешних SDK-скриптов.
 - AAPT2 badging не является исчерпывающим AndroidManifest-анализом. Требуемые features и поддержка всех split APK/XAPK/APKS, device policy / targetSdk install thresholds / downgrade / ABI translation / runtime, hardware не проверяются; permission diff — **по именам**, не maxSdk/flags/grants. Скрытые или неполные данные не превращаются в PASS.
 - Отчёт не включает локальные пути, raw tool logs или certificate DN. Он содержит package ID, имена permissions/features, SHA-256 APK и подписантов: перед публикацией проверьте, что этими метаданными можно поделиться.
@@ -72,7 +76,7 @@ python3 tests/cli_test.py target/release/apkfit
 python3 tests/real_sdk_test.py target/release/apkfit /sdk/build-tools/36.0.0/aapt2 /sdk/build-tools/36.0.0/apksigner
 ```
 
-Тестовые APK — собственные минимальные синтетические манифесты с тестовыми сертификатами; ключи не входят в репозиторий. Они не предназначены для установки. SDK/Java не упакованы. CI-конфигурация предоставлена как код, фактическое состояние см. GitHub Actions после публикации.
+Тестовые APK — собственные минимальные синтетические манифесты с тестовыми сертификатами; ключи не входят в репозиторий. Они не предназначены для установки. SDK/Java не упакованы. [Нативный CI 52522908633](https://github.com/byteKayze/porog/actions/runs/52522908633) прошёл: Linux/macOS 23 Rust-теста, Windows 26; Linux 34/34 CLI и 10/10 реальных SDK-проверок, Windows 10/10 официальных AAPT2 и Java/JAR. Реальные синтетические подписи, без телефона. Скачанный Linux-бинарник дополнительно прошёл 34/34; публичные SHA-256 совпали.
 
 Источники: [AAPT2](https://developer.android.com/tools/aapt2), [apksigner](https://developer.android.com/tools/apksigner), [Android app manifest](https://developer.android.com/guide/topics/manifest/manifest-intro).
 
