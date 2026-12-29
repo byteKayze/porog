@@ -16,7 +16,7 @@ def check(name,cond):
     n+=1
     print('PASS',name)
 def run(args):
-    q=subprocess.run([str(binary),*map(str,args),*tools,'--lang','en','--strict','--abi','arm64-v8a'],capture_output=True,text=True,timeout=60)
+    q=subprocess.run([str(binary),*map(str,args),*tools,'--lang','en','--strict','--abi','arm64-v8a'],capture_output=True,encoding='utf-8',timeout=60)
     return q
 hashes={l.split()[1]:l.split()[0] for l in (P/'SHA256SUMS').read_text().splitlines()}
 check('input fixture hashes',all(hashlib.sha256((P/k).read_bytes()).hexdigest()==v for k,v in hashes.items()))
